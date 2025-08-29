@@ -13,7 +13,7 @@ import aiosqlite
 from datetime import datetime, timedelta
 import random
 import json
-from motivation_quotes_fix import motivation_generator
+from motivation_quotes import MotivationQuotesGenerator
 
 # Настройка логирования
 logging.basicConfig(
@@ -27,6 +27,7 @@ class SimpleDearCraveBreakerBot:
         self.bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "")
         self.db_path = "cravebreaker.db"
         self.base_url = f"https://api.telegram.org/bot{self.bot_token}"
+        self.motivation_generator = MotivationQuotesGenerator()
         
         # Диагностика токена
         if self.bot_token:
@@ -1023,12 +1024,12 @@ class SimpleDearCraveBreakerBot:
                     text += f"• {badge_name}\n"
                     # Try AI-enhanced achievement celebration first
                     progress = await self.get_user_progress(user_id)
-                    ai_celebration = await motivation_generator.get_ai_achievement_celebration(badge_name, progress)
+                    ai_celebration = await self.motivation_generator.get_ai_achievement_celebration(badge_name, progress)
                     if ai_celebration:
                         text += f"\n💫 *{ai_celebration}*\n"
                     else:
                         # Fallback to curated achievement quote
-                        achievement_quote = motivation_generator.get_achievement_quote(badge_name, 0)
+                        achievement_quote = self.motivation_generator.get_contextual_quote({}, "achievement")
                         text += f"\n💫 *{achievement_quote}*\n"
             
             text += """
@@ -1216,10 +1217,10 @@ class SimpleDearCraveBreakerBot:
             progress = await self.get_user_progress(user_id)
             
             # Get AI-enhanced personalized quote
-            enhanced_quote = motivation_generator.get_enhanced_personalized_quote(progress, "morning")
+            enhanced_quote = await self.motivation_generator.get_enhanced_personalized_quote(progress, "morning")
             
             # Get daily challenge
-            daily_challenge = motivation_generator.get_daily_challenge_quote()
+            daily_challenge = self.motivation_generator.get_daily_challenge_quote()
             
             text = f"""💫 **ПЕРСОНАЛЬНАЯ МОТИВАЦИЯ**
 
@@ -1245,7 +1246,7 @@ class SimpleDearCraveBreakerBot:
             progress = await self.get_user_progress(user_id)
             
             # Get AI-enhanced evening reflection quote
-            reflection_quote = motivation_generator.get_enhanced_personalized_quote(progress, "evening_reflection")
+            reflection_quote = await self.motivation_generator.get_enhanced_personalized_quote(progress, "evening_reflection")
             
             text = f"""🌅 **ВЕЧЕРНЯЯ РЕФЛЕКСИЯ**
 
